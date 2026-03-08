@@ -1,0 +1,1003 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Vika Research Labs — AI × SAP</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --bg:       #07080F;
+      --surface:  #0E1020;
+      --cyan:     #00E8C6;
+      --magenta:  #E91E8C;
+      --gold:     #F5C542;
+      --white:    #F0EDE8;
+      --muted:    #8A8FA8;
+      --border:   rgba(0,232,198,0.15);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--white);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 16px;
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    /* ─── CANVAS BACKGROUND ─── */
+    #neural-canvas {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      opacity: 0.35;
+      pointer-events: none;
+    }
+
+    /* ─── NOISE OVERLAY ─── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none;
+      opacity: 0.5;
+    }
+
+    /* ─── NAV ─── */
+    nav {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 100;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 1.2rem 4rem;
+      backdrop-filter: blur(20px);
+      background: rgba(7,8,15,0.7);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-logo {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: 1.1rem;
+      letter-spacing: 0.05em;
+      color: var(--white);
+      text-decoration: none;
+    }
+    .nav-logo span { color: var(--cyan); }
+
+    .nav-links {
+      display: flex;
+      gap: 2.5rem;
+      list-style: none;
+    }
+    .nav-links a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.88rem;
+      letter-spacing: 0.04em;
+      transition: color 0.2s;
+    }
+    .nav-links a:hover { color: var(--cyan); }
+
+    .nav-cta {
+      background: transparent;
+      border: 1px solid var(--cyan);
+      color: var(--cyan);
+      padding: 0.5rem 1.2rem;
+      border-radius: 4px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: all 0.2s;
+      text-decoration: none;
+    }
+    .nav-cta:hover { background: var(--cyan); color: var(--bg); }
+
+    /* ─── WRAPPER ─── */
+    .content { position: relative; z-index: 2; }
+
+    /* ─── HERO ─── */
+    .hero {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 8rem 4rem 5rem;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .hero-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: rgba(0,232,198,0.08);
+      border: 1px solid var(--border);
+      color: var(--cyan);
+      font-size: 0.78rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      padding: 0.4rem 1rem;
+      border-radius: 100px;
+      margin-bottom: 2rem;
+      width: fit-content;
+      animation: fadeUp 0.8s ease both;
+    }
+    .hero-tag::before {
+      content: '';
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--cyan);
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(1.4); }
+    }
+
+    h1 {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: clamp(3rem, 7vw, 6.5rem);
+      line-height: 1.0;
+      letter-spacing: -0.03em;
+      margin-bottom: 1.5rem;
+      animation: fadeUp 0.8s 0.1s ease both;
+    }
+
+    h1 .line2 {
+      display: block;
+      -webkit-text-stroke: 1.5px var(--white);
+      color: transparent;
+    }
+    h1 .accent { color: var(--cyan); }
+
+    .hero-sub {
+      max-width: 600px;
+      color: var(--muted);
+      font-size: 1.1rem;
+      font-weight: 300;
+      line-height: 1.7;
+      margin-bottom: 2.5rem;
+      animation: fadeUp 0.8s 0.2s ease both;
+    }
+    .hero-sub strong { color: var(--white); font-weight: 500; }
+
+    .hero-actions {
+      display: flex;
+      gap: 1rem;
+      flex-wrap: wrap;
+      animation: fadeUp 0.8s 0.3s ease both;
+    }
+
+    .btn-primary {
+      background: var(--cyan);
+      color: var(--bg);
+      border: none;
+      padding: 0.85rem 2rem;
+      border-radius: 5px;
+      font-family: 'DM Sans', sans-serif;
+      font-weight: 500;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: all 0.2s;
+      text-decoration: none;
+      display: inline-block;
+    }
+    .btn-primary:hover { background: #00c9ac; transform: translateY(-2px); box-shadow: 0 10px 30px rgba(0,232,198,0.25); }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--white);
+      border: 1px solid rgba(240,237,232,0.2);
+      padding: 0.85rem 2rem;
+      border-radius: 5px;
+      font-family: 'DM Sans', sans-serif;
+      font-weight: 400;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: all 0.2s;
+      text-decoration: none;
+      display: inline-block;
+    }
+    .btn-ghost:hover { border-color: var(--white); transform: translateY(-2px); }
+
+    .hero-stats {
+      display: flex;
+      gap: 3rem;
+      margin-top: 5rem;
+      padding-top: 2rem;
+      border-top: 1px solid var(--border);
+      animation: fadeUp 0.8s 0.4s ease both;
+    }
+    .stat-num {
+      font-family: 'Syne', sans-serif;
+      font-size: 2.2rem;
+      font-weight: 700;
+      color: var(--white);
+    }
+    .stat-num span { color: var(--cyan); }
+    .stat-label {
+      font-size: 0.82rem;
+      color: var(--muted);
+      letter-spacing: 0.05em;
+      margin-top: 0.2rem;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(24px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ─── SECTION COMMONS ─── */
+    section {
+      padding: 7rem 4rem;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .section-label {
+      font-size: 0.75rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      margin-bottom: 1rem;
+    }
+
+    h2 {
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      font-size: clamp(2rem, 4vw, 3.2rem);
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+      margin-bottom: 1.2rem;
+    }
+
+    .section-intro {
+      color: var(--muted);
+      font-size: 1.05rem;
+      max-width: 560px;
+      line-height: 1.7;
+      margin-bottom: 3.5rem;
+    }
+
+    /* ─── DIVIDER ─── */
+    .divider {
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--border), transparent);
+      margin: 0 4rem;
+    }
+
+    /* ─── ABOUT ─── */
+    .about-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5rem;
+      align-items: center;
+    }
+
+    .about-avatar {
+      width: 100%;
+      aspect-ratio: 1;
+      max-width: 340px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 6rem;
+      position: relative;
+      overflow: hidden;
+    }
+    .about-avatar::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(0,232,198,0.08) 0%, transparent 60%);
+    }
+
+    .about-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-top: 1.5rem;
+    }
+    .tag {
+      background: rgba(0,232,198,0.07);
+      border: 1px solid var(--border);
+      color: var(--cyan);
+      font-size: 0.78rem;
+      letter-spacing: 0.06em;
+      padding: 0.3rem 0.8rem;
+      border-radius: 100px;
+    }
+
+    /* ─── OFFERINGS ─── */
+    .offerings-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1.5rem;
+    }
+
+    .offering-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 2rem;
+      transition: all 0.3s;
+      position: relative;
+      overflow: hidden;
+      text-decoration: none;
+      display: block;
+      color: inherit;
+    }
+    .offering-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, var(--cyan), transparent);
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+    .offering-card:hover { border-color: rgba(0,232,198,0.4); transform: translateY(-4px); box-shadow: 0 20px 40px rgba(0,0,0,0.4); }
+    .offering-card:hover::before { opacity: 1; }
+
+    .card-icon {
+      width: 48px; height: 48px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.4rem;
+      margin-bottom: 1.2rem;
+    }
+    .icon-cyan { background: rgba(0,232,198,0.12); }
+    .icon-magenta { background: rgba(233,30,140,0.12); }
+    .icon-gold { background: rgba(245,197,66,0.12); }
+
+    .card-title {
+      font-family: 'Syne', sans-serif;
+      font-weight: 600;
+      font-size: 1.15rem;
+      margin-bottom: 0.7rem;
+    }
+    .card-desc { color: var(--muted); font-size: 0.9rem; line-height: 1.6; }
+
+    .card-cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      color: var(--cyan);
+      font-size: 0.85rem;
+      margin-top: 1.2rem;
+      transition: gap 0.2s;
+    }
+    .offering-card:hover .card-cta { gap: 0.7rem; }
+
+    /* ─── COURSES ─── */
+    .courses-list {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.2rem;
+    }
+
+    .course-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.8rem;
+      display: flex;
+      gap: 1.2rem;
+      align-items: flex-start;
+      transition: all 0.25s;
+    }
+    .course-card:hover { border-color: rgba(0,232,198,0.35); transform: translateY(-2px); }
+
+    .course-badge {
+      font-size: 1.6rem;
+      flex-shrink: 0;
+    }
+
+    .course-level {
+      font-size: 0.72rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 0.2rem 0.6rem;
+      border-radius: 4px;
+      margin-bottom: 0.5rem;
+      display: inline-block;
+    }
+    .level-beginner { background: rgba(0,232,198,0.1); color: var(--cyan); }
+    .level-intermediate { background: rgba(245,197,66,0.1); color: var(--gold); }
+    .level-advanced { background: rgba(233,30,140,0.1); color: var(--magenta); }
+
+    .course-title {
+      font-family: 'Syne', sans-serif;
+      font-weight: 600;
+      font-size: 1rem;
+      margin-bottom: 0.4rem;
+    }
+    .course-desc { color: var(--muted); font-size: 0.85rem; line-height: 1.55; }
+
+    .coming-soon-badge {
+      background: rgba(245,197,66,0.1);
+      border: 1px solid rgba(245,197,66,0.25);
+      color: var(--gold);
+      font-size: 0.7rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 0.2rem 0.6rem;
+      border-radius: 4px;
+      margin-top: 0.6rem;
+      display: inline-block;
+    }
+
+    /* ─── PRODUCTS ─── */
+    .products-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1.5rem;
+    }
+
+    .product-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 2rem;
+      position: relative;
+      overflow: hidden;
+      transition: all 0.3s;
+    }
+    .product-card:hover { border-color: rgba(0,232,198,0.4); transform: translateY(-3px); box-shadow: 0 16px 40px rgba(0,0,0,0.5); }
+
+    .product-glow {
+      position: absolute;
+      top: -40px; right: -40px;
+      width: 140px; height: 140px;
+      border-radius: 50%;
+      filter: blur(50px);
+      opacity: 0.15;
+    }
+    .glow-cyan { background: var(--cyan); }
+    .glow-magenta { background: var(--magenta); }
+
+    .product-header {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 1rem;
+    }
+    .product-icon {
+      width: 44px; height: 44px;
+      border-radius: 10px;
+      background: rgba(0,232,198,0.1);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2rem;
+    }
+    .product-name {
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      font-size: 1.1rem;
+    }
+    .product-name span { color: var(--cyan); }
+    .product-desc { color: var(--muted); font-size: 0.9rem; line-height: 1.6; margin-bottom: 1rem; }
+
+    .product-status {
+      font-size: 0.72rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 0.25rem 0.7rem;
+      border-radius: 100px;
+      display: inline-block;
+    }
+    .status-building { background: rgba(245,197,66,0.1); color: var(--gold); border: 1px solid rgba(245,197,66,0.2); }
+    .status-live { background: rgba(0,232,198,0.1); color: var(--cyan); border: 1px solid rgba(0,232,198,0.2); }
+
+    /* ─── COACHING / TOPMATE ─── */
+    .coaching-block {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 3.5rem;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 3rem;
+      align-items: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .coaching-block::before {
+      content: '';
+      position: absolute;
+      bottom: -60px; right: -60px;
+      width: 250px; height: 250px;
+      border-radius: 50%;
+      background: var(--magenta);
+      filter: blur(80px);
+      opacity: 0.08;
+    }
+
+    .coaching-label {
+      font-size: 0.75rem;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--magenta);
+      margin-bottom: 0.8rem;
+    }
+    .coaching-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 2rem;
+      font-weight: 700;
+      margin-bottom: 1rem;
+    }
+    .coaching-desc { color: var(--muted); font-size: 1rem; line-height: 1.7; max-width: 480px; }
+
+    .coaching-options {
+      display: flex;
+      flex-direction: column;
+      gap: 0.8rem;
+      min-width: 200px;
+    }
+    .coaching-option {
+      background: rgba(233,30,140,0.07);
+      border: 1px solid rgba(233,30,140,0.2);
+      border-radius: 8px;
+      padding: 0.9rem 1.2rem;
+      text-align: center;
+    }
+    .option-type { font-size: 0.78rem; color: var(--muted); margin-bottom: 0.2rem; }
+    .option-name { font-family: 'Syne', sans-serif; font-weight: 600; font-size: 0.95rem; color: var(--white); }
+
+    /* ─── NEWSLETTER ─── */
+    .newsletter-block {
+      text-align: center;
+      padding: 6rem 4rem;
+      background: linear-gradient(180deg, var(--bg) 0%, rgba(0,232,198,0.03) 50%, var(--bg) 100%);
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+    .newsletter-block h2 { margin-bottom: 0.8rem; }
+    .newsletter-block p { color: var(--muted); max-width: 440px; margin: 0 auto 2rem; }
+
+    .newsletter-form {
+      display: flex;
+      gap: 0.8rem;
+      max-width: 420px;
+      margin: 0 auto;
+    }
+    .newsletter-form input {
+      flex: 1;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 0.8rem 1rem;
+      color: var(--white);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.9rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .newsletter-form input:focus { border-color: var(--cyan); }
+    .newsletter-form input::placeholder { color: var(--muted); }
+
+    /* ─── FOOTER ─── */
+    footer {
+      position: relative;
+      z-index: 2;
+      padding: 3rem 4rem;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1.5rem;
+      max-width: 100%;
+    }
+
+    .footer-logo {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: 1rem;
+      color: var(--white);
+    }
+    .footer-logo span { color: var(--cyan); }
+
+    .footer-links {
+      display: flex;
+      gap: 2rem;
+      list-style: none;
+    }
+    .footer-links a { color: var(--muted); text-decoration: none; font-size: 0.85rem; transition: color 0.2s; }
+    .footer-links a:hover { color: var(--cyan); }
+
+    .footer-copy { color: var(--muted); font-size: 0.8rem; }
+
+    /* ─── SCROLL REVEAL ─── */
+    .reveal {
+      opacity: 0;
+      transform: translateY(30px);
+      transition: opacity 0.7s ease, transform 0.7s ease;
+    }
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* ─── RESPONSIVE ─── */
+    @media (max-width: 900px) {
+      nav { padding: 1rem 1.5rem; }
+      .nav-links { display: none; }
+      .hero { padding: 7rem 1.5rem 4rem; }
+      section { padding: 4rem 1.5rem; }
+      .about-grid { grid-template-columns: 1fr; gap: 2.5rem; }
+      .offerings-grid { grid-template-columns: 1fr; }
+      .courses-list { grid-template-columns: 1fr; }
+      .products-grid { grid-template-columns: 1fr; }
+      .coaching-block { grid-template-columns: 1fr; padding: 2rem; }
+      .newsletter-block { padding: 4rem 1.5rem; }
+      footer { padding: 2rem 1.5rem; flex-direction: column; text-align: center; }
+      .hero-stats { gap: 1.5rem; flex-wrap: wrap; }
+      .divider { margin: 0 1.5rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Neural Network Canvas -->
+  <canvas id="neural-canvas"></canvas>
+
+  <!-- NAV -->
+  <nav>
+    <a href="#" class="nav-logo">Vika<span>Research</span>Labs</a>
+    <ul class="nav-links">
+      <li><a href="#about">About</a></li>
+      <li><a href="#courses">Courses</a></li>
+      <li><a href="#products">Products</a></li>
+      <li><a href="#coaching">Coaching</a></li>
+      <li><a href="#blog">Blog</a></li>
+    </ul>
+    <a href="https://topmate.io" target="_blank" class="nav-cta">Book a Session →</a>
+  </nav>
+
+  <div class="content">
+
+    <!-- ─── HERO ─── -->
+    <div class="hero">
+      <div class="hero-tag">AI × SAP Research &amp; Education</div>
+      <h1>
+        Where Enterprise AI
+        <span class="line2">Meets <span class="accent">Real World</span></span>
+      </h1>
+      <p class="hero-sub">
+        Building AI tools for SAP ecosystems. Teaching the next generation of <strong>AI-powered SAP professionals</strong>. Research, products, and coaching — all in one place.
+      </p>
+      <div class="hero-actions">
+        <a href="#courses" class="btn-primary">Explore Courses</a>
+        <a href="#coaching" class="btn-ghost">Book 1:1 Coaching</a>
+      </div>
+      <div class="hero-stats">
+        <div>
+          <div class="stat-num">15<span>+</span></div>
+          <div class="stat-label">Years SAP Experience</div>
+        </div>
+        <div>
+          <div class="stat-num">4<span>+</span></div>
+          <div class="stat-label">Countries Delivered</div>
+        </div>
+        <div>
+          <div class="stat-num">86<span>+</span></div>
+          <div class="stat-label">AI Ideas Evaluated</div>
+        </div>
+        <div>
+          <div class="stat-num">5<span>+</span></div>
+          <div class="stat-label">AI Products Built</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── ABOUT ─── -->
+    <section id="about" class="reveal">
+      <div class="about-grid">
+        <div>
+          <div class="section-label">About</div>
+          <h2>SAP Expert.<br/>AI Builder.<br/>Educator.</h2>
+          <p style="color:var(--muted); line-height:1.8; margin-bottom:1.5rem;">
+            With 15+ years in SAP delivery and presales — spanning Germany, Spain, Brazil and Mexico — I now lead AI product development at the intersection of enterprise technology and machine intelligence.
+          </p>
+          <p style="color:var(--muted); line-height:1.8;">
+            Vika Research Labs is my personal space to build, teach, and share — AI tools for SAP professionals, training for the next generation, and research on what's coming next.
+          </p>
+          <div class="about-tags">
+            <span class="tag">SAP S/4HANA</span>
+            <span class="tag">AI / LLMs</span>
+            <span class="tag">AMS &amp; Presales</span>
+            <span class="tag">Python / Angular</span>
+            <span class="tag">BTP</span>
+            <span class="tag">ABAP</span>
+            <span class="tag">RAG / Agents</span>
+          </div>
+        </div>
+        <div>
+          <div class="about-avatar">🤖</div>
+        </div>
+      </div>
+    </section>
+
+    <div class="divider"></div>
+
+    <!-- ─── OFFERINGS ─── -->
+    <section id="offerings" class="reveal">
+      <div class="section-label">What I Offer</div>
+      <h2>Learn. Build. Grow.</h2>
+      <p class="section-intro">Three pillars — education, products, and personal coaching — designed for SAP professionals ready to embrace AI.</p>
+
+      <div class="offerings-grid">
+        <a href="#courses" class="offering-card">
+          <div class="card-icon icon-cyan">📚</div>
+          <div class="card-title">AI Courses for SAP</div>
+          <div class="card-desc">Structured learning paths to help SAP consultants, developers, and architects master AI tools, LLMs, and automation — no ML PhD required.</div>
+          <div class="card-cta">Explore Courses <span>→</span></div>
+        </a>
+        <a href="#products" class="offering-card">
+          <div class="card-icon icon-magenta">⚙️</div>
+          <div class="card-title">AI Products</div>
+          <div class="card-desc">Purpose-built AI tools for SAP environments — from intelligent ITSM to AI agents that understand SAP transactions, data, and workflows.</div>
+          <div class="card-cta">See Products <span>→</span></div>
+        </a>
+        <a href="#coaching" class="offering-card">
+          <div class="card-icon icon-gold">🎯</div>
+          <div class="card-title">1:1 Coaching</div>
+          <div class="card-desc">Personal coaching sessions for SAP professionals looking to transition into AI roles, build AI products, or navigate the fast-changing tech landscape.</div>
+          <div class="card-cta">Book a Session <span>→</span></div>
+        </a>
+      </div>
+    </section>
+
+    <div class="divider"></div>
+
+    <!-- ─── COURSES ─── -->
+    <section id="courses" class="reveal">
+      <div class="section-label">Courses</div>
+      <h2>AI Training for<br/>SAP Professionals</h2>
+      <p class="section-intro">Practical, hands-on courses built from real-world delivery experience. From zero to AI — at your own pace.</p>
+
+      <div class="courses-list">
+        <div class="course-card">
+          <div class="course-badge">🚀</div>
+          <div>
+            <div class="course-level level-beginner">Beginner</div>
+            <div class="course-title">AI Fundamentals for SAP Consultants</div>
+            <div class="course-desc">Understand LLMs, prompt engineering, and how to integrate AI thinking into SAP delivery and presales roles.</div>
+            <span class="coming-soon-badge">Coming Soon</span>
+          </div>
+        </div>
+        <div class="course-card">
+          <div class="course-badge">🤖</div>
+          <div>
+            <div class="course-level level-intermediate">Intermediate</div>
+            <div class="course-title">Building AI Agents for SAP</div>
+            <div class="course-desc">Build intelligent agents that interact with SAP systems — using Python, LLM APIs, and SAP BTP integration patterns.</div>
+            <span class="coming-soon-badge">Coming Soon</span>
+          </div>
+        </div>
+        <div class="course-card">
+          <div class="course-badge">⚡</div>
+          <div>
+            <div class="course-level level-intermediate">Intermediate</div>
+            <div class="course-title">AI-Augmented S/4HANA Transitions</div>
+            <div class="course-desc">Use AI tools to accelerate brownfield conversions — custom code analysis, readiness checks, and cutover automation.</div>
+            <span class="coming-soon-badge">Coming Soon</span>
+          </div>
+        </div>
+        <div class="course-card">
+          <div class="course-badge">🧠</div>
+          <div>
+            <div class="course-level level-advanced">Advanced</div>
+            <div class="course-title">RAG &amp; LLM Ops for Enterprise</div>
+            <div class="course-desc">Build production RAG pipelines on enterprise data, vector databases, and deploy LLM-powered tools with proper observability.</div>
+            <span class="coming-soon-badge">Coming Soon</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="divider"></div>
+
+    <!-- ─── PRODUCTS ─── -->
+    <section id="products" class="reveal">
+      <div class="section-label">AI Products</div>
+      <h2>Tools Built for<br/>SAP Reality</h2>
+      <p class="section-intro">Not demos. Not prototypes. Production AI tools that understand SAP deeply — built on LLMs, agents, and real delivery experience.</p>
+
+      <div class="products-grid">
+        <div class="product-card">
+          <div class="product-glow glow-cyan"></div>
+          <div class="product-header">
+            <div class="product-icon">🎫</div>
+            <div class="product-name">VRL <span>ITSM</span></div>
+          </div>
+          <div class="product-desc">AI-powered IT service management for SAP environments. Intelligent ticket routing, root cause analysis, and resolution suggestions grounded in SAP knowledge.</div>
+          <span class="product-status status-building">In Development</span>
+        </div>
+        <div class="product-card">
+          <div class="product-glow glow-magenta"></div>
+          <div class="product-header">
+            <div class="product-icon">🤖</div>
+            <div class="product-name">VRL <span>Agent</span></div>
+          </div>
+          <div class="product-desc">Conversational AI agent for SAP transactions. Ask questions, trigger workflows, and get intelligent guidance — in natural language.</div>
+          <span class="product-status status-building">In Development</span>
+        </div>
+        <div class="product-card">
+          <div class="product-glow glow-cyan"></div>
+          <div class="product-header">
+            <div class="product-icon">📊</div>
+            <div class="product-name">VRL <span>Governance</span></div>
+          </div>
+          <div class="product-desc">AI-assisted SAP governance and compliance — automated policy checks, role mining, and audit trail intelligence for GRC workflows.</div>
+          <span class="product-status status-building">In Development</span>
+        </div>
+        <div class="product-card">
+          <div class="product-glow glow-magenta"></div>
+          <div class="product-header">
+            <div class="product-icon">🔄</div>
+            <div class="product-name">VRL <span>Automate</span></div>
+          </div>
+          <div class="product-desc">SAP process automation powered by AI. Record once, adapt always — intelligent automation that handles SAP complexity without breaking.</div>
+          <span class="product-status status-building">In Development</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="divider"></div>
+
+    <!-- ─── COACHING ─── -->
+    <section id="coaching" class="reveal" style="padding-bottom:0;">
+      <div class="coaching-block">
+        <div>
+          <div class="coaching-label">Personal Coaching</div>
+          <div class="coaching-title">Let's Build Your<br/>AI Journey Together</div>
+          <p class="coaching-desc">Whether you're an SAP consultant ready to pivot into AI, a team lead building an AI practice, or a student navigating the SAP + AI landscape — I can help you move faster.</p>
+          <div style="margin-top:1.8rem; display:flex; gap:1rem; flex-wrap:wrap;">
+            <a href="https://topmate.io" target="_blank" class="btn-primary">Book on Topmate →</a>
+          </div>
+        </div>
+        <div class="coaching-options">
+          <div class="coaching-option">
+            <div class="option-type">30 min</div>
+            <div class="option-name">Quick Ask</div>
+          </div>
+          <div class="coaching-option">
+            <div class="option-type">60 min</div>
+            <div class="option-name">Deep Dive</div>
+          </div>
+          <div class="coaching-option">
+            <div class="option-type">Monthly</div>
+            <div class="option-name">Mentorship</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ─── NEWSLETTER ─── -->
+    <div class="newsletter-block reveal" id="blog">
+      <div class="section-label" style="text-align:center;">Newsletter &amp; Research</div>
+      <h2>The AI × SAP<br/>Weekly</h2>
+      <p>Real insights on AI in SAP — tools, patterns, case studies, and what's actually working in the field. Published on Substack.</p>
+      <div class="newsletter-form">
+        <input type="email" placeholder="your@email.com" />
+        <a href="https://substack.com" target="_blank" class="btn-primary">Subscribe</a>
+      </div>
+    </div>
+
+    <!-- ─── FOOTER ─── -->
+    <footer>
+      <div class="footer-logo">Vika<span>Research</span>Labs</div>
+      <ul class="footer-links">
+        <li><a href="#about">About</a></li>
+        <li><a href="#courses">Courses</a></li>
+        <li><a href="#products">Products</a></li>
+        <li><a href="https://topmate.io" target="_blank">Coaching</a></li>
+        <li><a href="https://substack.com" target="_blank">Blog</a></li>
+      </ul>
+      <div class="footer-copy">© 2025 VikaResearchLabs.com</div>
+    </footer>
+
+  </div><!-- /content -->
+
+  <script>
+    // ─── NEURAL NETWORK CANVAS ───
+    const canvas = document.getElementById('neural-canvas');
+    const ctx = canvas.getContext('2d');
+    let nodes = [];
+    const NODE_COUNT = 55;
+    const CONNECTION_DIST = 160;
+
+    function resize() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    resize();
+    window.addEventListener('resize', resize);
+
+    function initNodes() {
+      nodes = [];
+      for (let i = 0; i < NODE_COUNT; i++) {
+        nodes.push({
+          x: Math.random() * canvas.width,
+          y: Math.random() * canvas.height,
+          vx: (Math.random() - 0.5) * 0.4,
+          vy: (Math.random() - 0.5) * 0.4,
+          r: Math.random() * 2 + 1
+        });
+      }
+    }
+    initNodes();
+
+    function drawNeural() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Connections
+      for (let i = 0; i < nodes.length; i++) {
+        for (let j = i + 1; j < nodes.length; j++) {
+          const dx = nodes[i].x - nodes[j].x;
+          const dy = nodes[i].y - nodes[j].y;
+          const dist = Math.sqrt(dx*dx + dy*dy);
+          if (dist < CONNECTION_DIST) {
+            const alpha = (1 - dist / CONNECTION_DIST) * 0.5;
+            ctx.beginPath();
+            ctx.moveTo(nodes[i].x, nodes[i].y);
+            ctx.lineTo(nodes[j].x, nodes[j].y);
+            ctx.strokeStyle = `rgba(0,232,198,${alpha})`;
+            ctx.lineWidth = 0.7;
+            ctx.stroke();
+          }
+        }
+      }
+
+      // Nodes
+      nodes.forEach(n => {
+        ctx.beginPath();
+        ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(0,232,198,0.7)';
+        ctx.fill();
+
+        n.x += n.vx;
+        n.y += n.vy;
+        if (n.x < 0 || n.x > canvas.width)  n.vx *= -1;
+        if (n.y < 0 || n.y > canvas.height) n.vy *= -1;
+      });
+
+      requestAnimationFrame(drawNeural);
+    }
+    drawNeural();
+
+    // ─── SCROLL REVEAL ───
+    const reveals = document.querySelectorAll('.reveal');
+    const observer = new IntersectionObserver(entries => {
+      entries.forEach(e => {
+        if (e.isIntersecting) {
+          e.target.classList.add('visible');
+          observer.unobserve(e.target);
+        }
+      });
+    }, { threshold: 0.1 });
+    reveals.forEach(r => observer.observe(r));
+  </script>
+</body>
+</html>
